@@ -10,6 +10,11 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#fffffff5;border-top:1p
 <main><header><div class="brand"><div class="logo"><i></i><i></i><i></i><i></i><i></i></div><div><h1>小雅音箱</h1><small>AI-008　/　设备设置</small></div></div><div class="row" id="account" hidden><span class="tag">●　已连接音箱</span><button id="quit">退出</button></div></header>
 <form><h2>管理这台小雅</h2><p>请输入音箱管理码。请在可信的家庭网络中使用。</p><input type="password" placeholder="音箱管理码" required autocomplete="current-password" aria-label="音箱管理码"><button class="primary">进入设置</button><p id="err" role="alert"></p></form>
 <section hidden><div class="grid"><div>
+<article id="master"><div class="row"><h2>音箱主音量</h2><label><input id="volNum" style="width:5em;margin:0" aria-label="音量百分比" type="number" min="0" max="100" step="1" disabled> %</label></div>
+<input type="range" aria-label="主音量" min="0" max="100" step="1" id="vol" disabled>
+<div class="row"><small>0 · 最低</small><small>100 · 最高</small></div>
+<p>松开滑块或确认数字后立即生效，影响语音和音乐。</p>
+<div class="row"><small id="volMsg" role="status"></small><button id="volRead">读取音量</button></div></article>
 <article><h2>对话偏好</h2>
 <label>对话模型<select id="Model"><option value="deepseek-flash">DeepSeek Flash</option><option value="deepseek-v4-pro">DeepSeek V4 Pro</option></select></label>
 <label>回答风格<select id="Style"><option value="normal">自然对话</option><option value="short">简明直接</option><option value="kind">温柔亲切</option><option value="fun">轻松有趣</option></select></label>
@@ -50,8 +55,28 @@ function populate(o){
  id('saved').textContent='当前生效 · '+id('Model').selectedOptions[0].text+' / '+modes[mode]+(mode==='cloud'?' / Stella':' / Matcha + Piper');
  refresh()
 }
+const vol=id('vol'),num=id('volNum'),msg=id('volMsg'),reloadVol=id('volRead');
+async function volume(value){
+ const write=value!==undefined;
+ if(write&&(!Number.isInteger(value)||value<0||value>100)){msg.textContent='请输入 0 到 100 的整数';return}
+ vol.disabled=num.disabled=reloadVol.disabled=true;
+ msg.textContent=write?'正在调节…':'读取中…';
+ try{
+  const r=await call('volume',write?{Volume:value}:undefined);
+  vol.value=num.value=r.Volume;
+  msg.textContent='实际音量 '+r.Volume+'%';
+  vol.disabled=num.disabled=false
+ }catch(e){msg.textContent='操作失败，请重新读取音量'}
+ finally{reloadVol.disabled=false}
+}
+id('master').oninput=e=>e.stopPropagation();
+vol.oninput=()=>{num.value=vol.value};
+vol.onchange=()=>volume(+vol.value);
+num.onchange=()=>volume(num.valueAsNumber);
+num.onkeydown=e=>{if(e.key==='Enter')num.blur()};
+reloadVol.onclick=()=>volume();
 async function login(){
- try{old=await call('settings');sessionStorage.xyaAdmin=token;$('form').hidden=true;$('form input').value='';$('section').hidden=id('account').hidden=false;populate(old)}
+ try{old=await call('settings');sessionStorage.xyaAdmin=token;$('form').hidden=true;$('form input').value='';$('section').hidden=id('account').hidden=false;populate(old);volume()}
  catch(e){id('err').textContent=e.message}
 }
 $('form').onsubmit=e=>{e.preventDefault();token=$('form input').value.trim();login()};if(token)login();

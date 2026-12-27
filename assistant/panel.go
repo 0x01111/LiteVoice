@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -116,6 +117,10 @@ func panelHandler(a api, hash []byte) http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/volume" {
+			serveVolume(w, r, &toolbox{command: execute})
+			return
+		}
 		if r.URL.Path == "/settings" && r.Method == "GET" {
 			json.NewEncoder(w).Encode(currentSettings())
 			return
@@ -203,4 +208,26 @@ func startPanel(a api) {
 			time.Sleep(10 * time.Second)
 		}
 	}()
+}
+
+func serveVolume(w http.ResponseWriter, r *http.Request, t *toolbox) {
+	target := -1
+	if r.Method == "POST" && r.Header.Get("Content-Type") == "application/json" {
+		var v struct{ Volume *int }
+		raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 128))
+		if err != nil || json.Unmarshal(raw, &v) != nil || v.Volume == nil || *v.Volume < 0 || *v.Volume > 100 {
+			w.WriteHeader(400)
+			return
+		}
+		target = *v.Volume
+	} else if r.Method != "GET" {
+		w.WriteHeader(405)
+		return
+	}
+	n, msg := t.masterLevel(0, target)
+	if msg != "" {
+		w.WriteHeader(503)
+		return
+	}
+	json.NewEncoder(w).Encode(map[string]int{"Volume": n})
 }

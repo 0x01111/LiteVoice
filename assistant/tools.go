@@ -41,7 +41,18 @@ func makeTools() *toolbox {
 
 var percentage = regexp.MustCompile(`\[([0-9]+)%\]`)
 
+var volumeMu sync.Mutex
+
 func (t *toolbox) volume(delta, target int) string {
+	n, msg := t.masterLevel(delta, target)
+	if msg != "" {
+		return msg
+	}
+	return fmt.Sprintf("当前音量百分之%d。", n)
+}
+func (t *toolbox) masterLevel(delta, target int) (int, string) {
+	volumeMu.Lock()
+	defer volumeMu.Unlock()
 	read := func() int {
 		raw, e := t.command("amixer", "get", "Master")
 		m := percentage.FindStringSubmatch(raw)
@@ -53,28 +64,28 @@ func (t *toolbox) volume(delta, target int) string {
 	}
 	n := read()
 	if n < 0 {
-		return "读取音量失败。"
+		return -1, "读取音量失败。"
 	}
 	if delta != 0 {
-		target = min(100, max(1, n+delta))
+		target = min(100, max(0, n+delta))
 	}
 	if target >= 0 {
-		if target < 1 || target > 100 {
-			return "请说百分之一到百分之一百之间的音量。"
+		if target > 100 {
+			return -1, "请说百分之零到百分之一百之间的音量。"
 		}
 		if target != n {
 			// This device exposes raw levels 0..99.
 			_, e := t.command("amixer", "-q", "set", "Master", strconv.Itoa((target*99+50)/100))
 			if e != nil {
-				return "音量调节失败。"
+				return -1, "音量调节失败。"
 			}
 			n = read()
 			if n < 0 {
-				return "无法核实调节后的音量。"
+				return -1, "无法核实调节后的音量。"
 			}
 		}
 	}
-	return fmt.Sprintf("当前音量百分之%d。", n)
+	return n, ""
 }
 func (t *toolbox) bluetooth(action string) string {
 	status := func() (bool, error) {
