@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小雅 · 音箱设置</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1c3231;background:#f1f4f0;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{max-width:910px;margin:auto;padding:36px 22px 95px}
+header,footer,.row,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:24px}.brand{display:flex;align-items:center;gap:14px}.logo{display:flex;justify-content:center;align-items:center;gap:4px;background:#164e47;width:54px;height:54px;border-radius:18px}.logo i{width:3px;border-radius:9px;background:#dbf9b6;height:13px}.logo i:nth-child(2){height:29px}.logo i:nth-child(3){height:21px}.logo i:nth-child(4){height:32px}
+h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:1px}h2{font-size:18px;margin-bottom:14px}small,p{font-size:13px;color:#5a716b}small{letter-spacing:1px}a{color:#1e665c;text-decoration:none}button,input,select{font:inherit;color:inherit;border-radius:11px;border:1px solid #d7e1dc;background:white;padding:10px 13px;min-width:0}select{width:100%;margin:6px 0 14px}button{cursor:pointer;font-weight:600}button:hover{border-color:#267766}button:disabled{opacity:.55;cursor:default}.primary{background:#15594e;color:white;border-color:#15594e;padding:11px 24px}article,form{background:white;border-radius:20px;padding:24px;border:1px solid #e0e7e1}form{max-width:440px;margin:10vh auto 0}form input{width:100%;margin:20px 0 12px}form button{width:100%}.grid{display:grid;grid-template-columns: .88fr 1.12fr;align-items:start;gap:18px}article+article{margin-top:18px}
+label{display:block;font-weight:500;font-size:14px}.mode{display:flex;padding:4px;background:#eef2ee;border-radius:12px;margin-bottom:12px}.mode button{flex:1;font-size:14px;border:0;background:none;padding:9px 0;color:#48605a}.mode button[aria-pressed=true]{color:#164e47;background:white;box-shadow:0 1px 6px #193a321b}hr{border:0;border-top:1px solid #e5ece6;margin:19px 0}input{accent-color:#176657}input[type=range]{width:100%;padding:0;margin:14px 0 4px}input[type=number]{width:92px}.tick{display:flex;align-items:center;gap:6px;margin-top:12px}input[type=checkbox]{width:18px;height:18px;margin:0}.sid{margin-bottom:14px}output{color:#165b50;font-weight:600}audio{height:38px;width:100%;margin-top:12px}#notice{font-size:13px;color:#965016;margin-top:10px}#try{width:100%;margin-top:18px;background:#e6f2eb;border-color:#e6f2eb;color:#13574a}.links a{display:block;padding:6px 0}.links a:after{content:"↗";float:right}
+footer{position:fixed;bottom:0;left:0;right:0;background:#fffffff5;border-top:1px solid #d9e4dd;padding:14px max(20px,calc((100% - 866px)/2)) calc(14px + env(safe-area-inset-bottom));z-index:3}footer button{white-space:nowrap}#state{font-size:14px}#err{color:#a44027}#quit{background:transparent}#modeInfo{min-height:42px}.tag{font-size:12px;background:#e6f3e8;color:#24634f;padding:4px 10px;border-radius:20px}#saved{padding:15px;background:#f3f7f3;border-radius:12px;margin-top:15px;font-size:13px;overflow-wrap:anywhere}
+[hidden]{display:none!important}@media(max-width:690px){main{padding:20px 14px 120px}.grid{display:flex;flex-direction:column;gap:14px}.grid>*,article{width:100%}article,form{padding:18px}.links{display:none}h1{font-size:20px}.logo{width:44px;height:44px;border-radius:14px}.brand{gap:10px}footer{gap:8px;padding-inline:12px}footer button{font-size:14px;padding:9px}footer .primary{padding:10px 14px}#state{font-size:12px}.tag{display:none}}@media(min-width:691px){.mobile{display:none}}
+</style>
+<main><header><div class="brand"><div class="logo"><i></i><i></i><i></i><i></i><i></i></div><div><h1>小雅音箱</h1><small>AI-008　/　设备设置</small></div></div><div class="row" id="account" hidden><span class="tag">●　已连接音箱</span><button id="quit">退出</button></div></header>
+<form><h2>管理这台小雅</h2><p>请输入音箱管理码。请在可信的家庭网络中使用。</p><input type="password" placeholder="音箱管理码" required autocomplete="current-password" aria-label="音箱管理码"><button class="primary">进入设置</button><p id="err" role="alert"></p></form>
+<section hidden><div class="grid"><div>
+<article><h2>对话偏好</h2>
+<label>对话模型<select id="Model"><option value="deepseek-flash">DeepSeek Flash</option><option value="deepseek-v4-pro">DeepSeek V4 Pro</option></select></label>
+<label>回答风格<select id="Style"><option value="normal">自然对话</option><option value="short">简明直接</option><option value="kind">温柔亲切</option><option value="fun">轻松有趣</option></select></label>
+<p>风格影响回答的措辞。语音识别和对话仍会调用云端服务。</p><div id="saved"></div></article>
+</div>
+<article><h2>语音合成</h2>
+<div class="mode"><button data-mode="hybrid">智能切换</button><button data-mode="nas">仅 NAS</button><button data-mode="cloud">仅云端</button></div>
+<p id="modeInfo"></p><label class="tick" id="fall"><input type="checkbox" id="Fallback">NAS 不可用时改用 Stella（收费）</label>
+<div id="local"><hr><strong>中文 Matcha · 英文 Piper</strong><p>夹有英文的句子会分成中英文片段，由 Matcha 和 Piper 分别合成。</p></div><hr>
+<label>语音增强<select id="Boost"><option value="-1">原始音量</option><option value="0">清晰 · +4 dB</option><option value="1">响亮 · +6 dB</option></select></label><p>只增强新合成的语音。建议先用较低的主音量试听。</p><hr>
+<label class="row" for="Speed">播放速度<output></output></label><input type="range" min="90" max="110" step="5" id="Speed"><p>调整速度会略微改变音高。固定结束语沿用本机录音。</p>
+<button id="try"></button><p id="notice" role="status"></p><audio controls hidden></audio></article>
+</div>
+<footer><span id="state" role="status"></span><div class="line"><button id="undo">撤销</button><button id="save" class="primary">保存设置</button></div></footer></section></main>
+<script>
+const $=s=>document.querySelector(s),id=s=>document.getElementById(s),modes={hybrid:'智能切换',cloud:'仅云端',nas:'仅 NAS'},buttons=[...document.querySelectorAll('[data-mode]')];
+let token=sessionStorage.xyaAdmin||'',old,mode,busy=false,revision=0;
+const read=()=>({Model:id('Model').value,Style:id('Style').value,Mode:mode,Engine:'matcha',Speaker:0,Fallback:id('Fallback').checked,Speed:+id('Speed').value,Boost:+id('Boost').value});
+async function call(path,data){
+ const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
+ if(r.status===401){sessionStorage.removeItem('xyaAdmin');throw Error('管理码不正确')}
+ if(!r.ok)throw Error(r.status===502?'合成失败，请检查语音服务。':r.status===429?'正在试听，请稍后重试。':'操作失败，请检查设置并重试。');
+ return data&&path==='preview'?r.blob():r.json()
+}
+function refresh(){
+ revision++;
+ const v=read(),cloud=mode==='cloud';
+ buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+ id('modeInfo').textContent={hybrid:'日常用 NAS 双语合成，英语陪练和讲故事用 Stella（收费）。',nas:'所有语言都用 NAS。英语走 Piper，纯中文走 Matcha，混合语句会拆分合成后拼接。',cloud:'所有新合成都用 DeepSeek Stella，按云端用量计费。'}[mode];
+ id('fall').hidden=mode!=='hybrid';id('local').hidden=cloud;$('output').textContent=(v.Speed/100).toFixed(2)+' ×';
+ const dirty=JSON.stringify(v)!==JSON.stringify(old);
+ id('state').textContent=dirty?'更改尚未保存':'设置已同步';id('save').disabled=id('undo').disabled=!dirty;
+ id('try').textContent=busy?'正在合成…':cloud?'试听 Stella（收费）':'试听中英混合音色';
+ id('notice').textContent='';const a=$('audio');a.pause();a.hidden=true;if(a.src)URL.revokeObjectURL(a.src);
+}
+function populate(o){
+ mode=o.Mode;for(const key of ['Model','Style','Speed','Boost'])id(key).value=o[key];id('Fallback').checked=o.Fallback;
+ id('saved').textContent='当前生效 · '+id('Model').selectedOptions[0].text+' / '+modes[mode]+(mode==='cloud'?' / Stella':' / Matcha + Piper');
+ refresh()
+}
+async function login(){
+ try{old=await call('settings');sessionStorage.xyaAdmin=token;$('form').hidden=true;$('form input').value='';$('section').hidden=id('account').hidden=false;populate(old)}
+ catch(e){id('err').textContent=e.message}
+}
+$('form').onsubmit=e=>{e.preventDefault();token=$('form input').value.trim();login()};if(token)login();
+id('quit').onclick=()=>{sessionStorage.removeItem('xyaAdmin');location.reload()};
+buttons.forEach(b=>b.onclick=()=>{mode=b.dataset.mode;refresh()});
+$('section').oninput=refresh;
+id('undo').onclick=()=>populate(old);
+id('save').onclick=async()=>{const n=revision;id('save').disabled=true;try{old=await call('settings',read());if(revision===n){populate(old);id('state').textContent='已保存，下一轮生效'}else refresh()}catch(e){id('save').disabled=false;id('state').textContent=e.message}};
+id('try').onclick=async()=>{busy=true;id('try').disabled=true;refresh();const n=revision,start=performance.now();try{const b=await call('preview',read());if(n!==revision)return;const a=$('audio');a.src=URL.createObjectURL(b);a.hidden=false;id('notice').textContent='本页播放 · 合成及传输 '+((performance.now()-start)/1000).toFixed(2)+' 秒';a.play().catch(()=>{})}catch(e){id('notice').textContent=e.message}finally{busy=false;id('try').disabled=false;id('try').textContent=mode==='cloud'?'试听 Stella（收费）':'试听中英混合音色'}};
+</script></html>

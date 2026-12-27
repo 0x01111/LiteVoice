@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+import getpass,hashlib,os,pathlib,subprocess,sys,re,select
+import secrets,shutil
+action=sys.argv[1] if len(sys.argv)>1 else "help"
+if action in ("help","-h","--help"):
+    print("LiteVoice | install setup start stop status panel weather tts autostart no-autostart forget once")
+    sys.exit()
+binary=os.getenv("ADB") or shutil.which("adb") or os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
+if not shutil.which(binary):sys.exit("请安装 adb 或设置 ADB 环境变量")
+devices=[row.split()[0] for row in subprocess.check_output([binary,"devices"],text=True).splitlines() if row.split()[1:]==["device"]]
+serial=os.getenv("ANDROID_SERIAL") or (devices[0] if len(devices)==1 else None)
+if serial not in devices:sys.exit("请连接一台已授权设备，或设置 ANDROID_SERIAL")
+adb=[binary,"-s",serial,"shell"]
+root="/userdata/xya-ai"
+def run(cmd,timeout=50):
+    out=subprocess.check_output(adb+[cmd],timeout=timeout).decode(errors="replace").strip()
+    return out
+def upload(name,data):
+    check=hashlib.sha256(data).hexdigest()
+    command=f"""cd {root} && umask 077 && stty raw -echo || exit 1
+echo READY
+head -c {len(data)} > {name}.part && sha256sum {name}.part | grep -q '^{check} ' && chmod {700 if name=='assistant' else 600} {name}.part && mv {name}.part {name} && echo SAVED
+rm -f {name}.part"""
+    with subprocess.Popen(adb+[command],stdin=subprocess.PIPE,stdout=subprocess.PIPE) as p:
+        if not select.select([p.stdout],[],[],10)[0] or p.stdout.readline().strip()!=b"READY":
+            p.kill();sys.exit("USB 未就绪")
+        p.stdin.write(data);p.stdin.flush()
+        if not select.select([p.stdout],[],[],45)[0] or p.stdout.readline().strip()!=b"SAVED":
+            p.kill();sys.exit("传输校验失败")
+def local(cmd):return run(f"cd {root} || exit 1; "+cmd)
+if run("test -x /oem/OrionOSClient && test -d /userdata && uname -m")!="aarch64":
+    sys.exit("设备不符合小雅 ARM64 系统要求")
+if action=="panel":
+    code=secrets.token_hex(12)
+    upload("panel.sha",hashlib.sha256(code.encode()).hexdigest().encode())
+    print("请保存新管理码，重启助手生效",code)
+elif action=="weather":
+    key=getpass.getpass("高德 Web 服务 Key：").strip()
+    if not re.fullmatch("[a-zA-Z0-9]{32}",key):sys.exit("格式错误")
+    upload("amap.key",key.encode())
+    print("重启助手生效")
+elif action=="autostart":
+    upload("boot.sh",pathlib.Path(__file__).with_name("assistant").joinpath("boot.sh").read_bytes())
+    result=local("""set -e
+hook=/data/cfg/rockchip_test/auto_reboot.sh
+test -f "$hook" && test ! -L "$hook" || exit 1
+sh -n boot.sh
+if ! grep -q '^# xya-ai start$' "$hook"; then
+    test -f original-boot.sh || cp -p "$hook" original-boot.sh
+    tmp="$hook.xya.$$"
+    cp -p "$hook" "$tmp"
+    cat >>"$tmp" <<'END'
+
+# xya-ai start
+if [ -f /userdata/xya-ai/autostart ] && [ -f /userdata/xya-ai/boot.sh ]; then
+    nohup setsid /bin/sh /userdata/xya-ai/boot.sh </dev/null >/dev/null 2>&1 &
+fi
+# xya-ai end
+END
+    sh -n "$tmp"
+    mv "$tmp" "$hook"
+fi
+touch autostart
+sync
+echo BOOT_OK""")
+    if "BOOT_OK" not in result:sys.exit("启动项配置失败 "+result)
+    print(result)
+elif action=="no-autostart":
+    print(local("rm -f autostart && sync && echo BOOT_DISABLED"))
+elif action=="install":
+    if not pathlib.Path(__file__).with_name("xya-ai").is_file():sys.exit("请先运行 ./build.sh")
+    if run(f"test -e {root} && echo EXISTS"):sys.exit("已有安装目录，拒绝覆盖")
+    if run(f"umask 077; mkdir {root} && chmod 700 {root} && echo OK")!="OK":sys.exit("无法创建目录")
+    upload("assistant",pathlib.Path(__file__).with_name("xya-ai").read_bytes())
+    print(local("./assistant check; ./assistant probe"))
+elif action=="status":
+    print(local("echo Assistant $(pidof assistant); echo Orion $(pidof OrionOSClient); test ! -f status.log || tail -5 status.log"))
+elif action=="stop":
+    print(local('for p in $(pidof assistant); do if [ "$(readlink /proc/$p/exe)" = "$PWD/assistant" ]; then kill -TERM "$p"; fi; done'))
+elif action in ("setup","start","once"):
+    if local("test -x assistant && echo OK")!="OK":sys.exit("请先运行 ./xiaoya-ai install")
+    if local("pidof assistant"):sys.exit("程序正在运行，先执行 ./xiaoya-ai stop 并等待 9 秒")
+    if action=="setup":
+        if not sys.stdin.isatty():sys.exit("请在终端运行")
+        key=getpass.getpass("输入新 DeepSeek 密钥（隐藏输入，保存在小雅上）：").strip()
+        if not re.fullmatch(r"sk-[a-zA-Z0-9_-]{12,}",key):sys.exit("密钥格式有误")
+        upload("key",key.encode())
+    if local("test -s key && echo OK")!="OK":sys.exit("请先运行 ./xiaoya-ai setup")
+    if action=="once":
+        subprocess.run(adb+[f"cd {root} && ./assistant once"],check=True)
+    else:
+        print(local("umask 077; nohup setsid ./assistant listen </dev/null >status.log 2>&1 & sleep 1; cat status.log; pidof assistant"))
+elif action=="tts":
+    target=sys.argv[2] if len(sys.argv)>2 else ""
+    if not target:
+        print(local("test -s tts-url && cat tts-url || echo cloud"))
+    elif target in ("off","cloud","none"):
+        print(local("rm -f tts-url tts-url.part && echo TTS_CLOUD"))
+    else:
+        if not re.match(r"^https?://[^\s/]+(/[^\s]*)?$",target):sys.exit("TTS 地址格式有误")
+        upload("tts-url",(target+"\n").encode())
+        print(local("./assistant tts-check"))
+elif action=="forget":
+    if local("pidof assistant"):sys.exit("先停止助手")
+    print(local("rm -f key key.part"))
+else:sys.exit("autostart | no-autostart | install | setup | status | start | stop | once | tts | forget")
