@@ -12,7 +12,8 @@ jobs:
           go-version-file: assistant/go.mod
           cache: false
       - run: cd assistant && go test ./... && go vet ./...
-      - run: ./xiaoya-ai help && ./build.sh
+      - run: python3 -m unittest discover -s tests
+      - run: sh -n install.sh && ./xiaoya-ai help && ./build.sh
       - run: test "$(wc -c < xya-ai)" -le 8388608
       - uses: actions/upload-artifact@v4
         with:

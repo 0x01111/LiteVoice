@@ -8,6 +8,14 @@
 
 [管理页面](#管理页面) · [服务与费用](#服务与费用) · [支持的设备](#支持的设备) · [功能和说法](#功能和说法) · [实现流程](#实现流程) · [快速开始](#快速开始) · [可选 NAS](#可选-nas) · [故障排查](#故障排查)
 
+## 用 AI 安装
+
+将下面这段话交给能操作本地终端的 Codex、Claude Code 或 Cursor。需要仓库访问权限，音箱需已授权 USB ADB。
+
+> 请帮我安装 https://github.com/0x01111/LiteVoice 。我用的是小雅 AI-008。先阅读 AGENTS.md 并运行设备诊断。新装请自动编译、安装并验证，已有安装请保留数据。需要 API Key 时让我在本地终端输入。最后说明如何验证语音对话、升级和恢复。
+
+也可自己运行 `./xiaoya-ai doctor`，确认是新设备后运行 `./install.sh`。已有安装请参考 [AI 安装、升级与回滚指南](docs/AI_INSTALL.md)。此流程需要电脑连接音箱，运行时不需要电脑。
+
 ## 管理页面
 
 电脑和手机都可以在同一局域网内管理小雅。下图由仓库中的[管理页源码](assistant/panel.html)使用示例数据渲染。音量调整立即生效，模型、语音模式和语速等设置需点击“保存设置”。
@@ -78,7 +86,7 @@
 | 原厂唤醒 | `/oem/OrionOSClient` 和 `watch_orion_service.sh` 在运行。唤醒后 `/userdata/user.log` 会追加 `OrionCore onKeyWordDetected ` 标记 |
 | 录音 | ALSA `hw:0,0`，8 通道、16 kHz、16 位小端 PCM。程序通过 `/proc/asound/card0/pcm0c/sub0/status` 核对麦克风占用者 |
 | 播放与音量 | `aplay` 的 `default` 输出支持单声道 24 kHz、16 位 PCM。当前 `amixer` 的 `Master` 映射按硬件 0–99 档实现 |
-| 存储 | 主程序实测约 6.94 MiB，另需给语音缓存、提醒、记忆、日志及待同步记录留出空间 |
+| 存储 | 主程序约 6–7 MiB（依 Go 版本而异），另需给语音缓存、提醒、记忆、日志及待同步记录留出空间 |
 | 网络 | 云端接口需要 HTTPS。管理页依赖 `wlan0` 的私有 IPv4 地址和端口 8080 |
 | 可选自启 | 需要固件存在可修改的 `/data/cfg/rockchip_test/auto_reboot.sh`，并提供 `flock` 等工具 |
 
@@ -145,7 +153,7 @@ flowchart TD
 
 ## 快速开始
 
-需要一台已联网、已授权 USB ADB 且可写入 /userdata 的 AI-008。电脑使用 macOS 或 Linux，安装 Go 1.23+、Python 3 和 adb。设备需有 OrionOSClient、原厂唤醒日志、ALSA 工具及相应系统命令。安装只面向全新目录，遇到已有 /userdata/xya-ai 会退出。
+需要一台已联网、已授权 USB ADB 且可写入 /userdata 的 AI-008。电脑使用 macOS 或 Linux，安装 Go 1.23+、Python 3.9+ 和 adb。设备需有 OrionOSClient、原厂唤醒日志、ALSA 工具及相应系统命令。下列分步命令与一键安装二选一。安装只面向全新目录，遇到已有 /userdata/xya-ai 会退出。
 
 ```sh
 ./build.sh
