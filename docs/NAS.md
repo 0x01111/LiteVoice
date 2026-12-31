@@ -42,4 +42,4 @@ sleep 9
 
 ## 可选对话记录
 
-可选历史同步需要在设备目录提供 history-url（HTTPS 根地址）、nas.pem（可信证书）和 history-key（64 字节，无换行）。启用后将发送问题、回答和语音来源等信息。协议见 [history.go](../assistant/history.go)。
+可选历史同步需要在设备目录提供 history-url（HTTPS 根地址）、nas.pem（可信证书）和 history-key（64 字节，无换行）。启用后将发送问题、回答和语音来源等信息。协议见 [history.go](../assistant/internal/nas/history.go)。
